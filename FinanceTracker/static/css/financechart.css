@@ -1,0 +1,130 @@
+/* Reset and base styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to right, #ece9e6, #ffffff);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    color: #333;
+}
+
+/* Container styling */
+.container {
+    max-width: 960px;
+    margin: auto;
+    background: #fff;
+    padding: 2.5rem;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+    text-align: center;
+}
+
+/* Headings */
+h2 {
+    font-size: 2rem;
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+h3 {
+    color: #2c3e50;
+    margin-top: 2rem;
+}
+
+h4 {
+    font-weight: 500;
+    margin-bottom: 2rem;
+}
+
+/* Charts */
+canvas {
+    background: #fdfdfd;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.05);
+    max-width: 100%;
+    height: auto;
+}
+
+/* Button styling */
+.btn {
+    padding: 12px 24px;
+    background-color: #1abc9c;
+    color: white;
+    font-size: 1rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: background-color 0.3s ease;
+}
+
+.btn:hover {
+    background-color: #17a589;
+}
+
+/* Tips section */
+#savingTips {
+    display: none;
+    text-align: left;
+    margin-top: 25px;
+    background: #e9fbe9;
+    padding: 20px;
+    border-left: 6px solid #2ecc71;
+    border-radius: 10px;
+}
+
+#savingTips h4 {
+    margin-bottom: 10px;
+    color: #2e7d32;
+}
+
+#tipsList {
+    list-style-type: disc;
+    padding-left: 1.5rem;
+}
+
+#tipsList li {
+    margin-bottom: 10px;
+    font-size: 1rem;
+}
+
+/* Text Highlights */
+p[style*="color:#ff5733"] {
+    font-size: 1.1rem;
+    font-weight: bold;
+    margin-top: 0.5rem;
+}
+
+p[style*="color:green"] {
+    font-size: 1.1rem;
+    font-weight: bold;
+    margin-top: 0.5rem;
+    color: #28a745;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .container {
+        padding: 1.5rem;
+    }
+
+    canvas {
+        padding: 1rem;
+    }
+
+    h2 {
+        font-size: 1.5rem;
+    }
+
+    .btn {
+        width: 100%;
+        font-size: 1rem;
+    }
+}

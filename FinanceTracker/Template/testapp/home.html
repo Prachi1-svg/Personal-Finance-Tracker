@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Home</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/home.css' %}">
+</head>
+<body>
+<div class="dashboard-wrapper">
+    <a href="{% url 'logout' %}" class="logout-link">Logout</a>
+    <h1>Welcome, {{ request.user.username }} to PERSONAL FINANCE TRACKER</h1>
+
+    <div class="container">
+        <form method="POST">
+            {% csrf_token %}
+            <br>
+            <h3>Track, save, and grow your journey to smarter finances starts here</h3>
+            <br>
+            {{ form.as_p }}
+            <center><button type="submit">Track Income</button></center>
+        </form>
+    </div>
+</div>
+</body>
+</html>
+

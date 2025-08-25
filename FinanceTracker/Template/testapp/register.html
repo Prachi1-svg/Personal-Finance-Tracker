@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+{% load static %}
+<html>
+<head>
+    <title>Register</title>
+    <link rel="stylesheet" href="{% static 'css/register.css' %}">
+</head>
+<body>
+<form method="POST">
+    {% csrf_token %}
+    <h2>Register</h2>
+
+    <p>
+        {{ form.username.label_tag }}
+        {{ form.username }}
+    </p>
+
+    <p>
+        {{ form.email.label_tag }}
+        {{ form.email }}
+    </p>
+
+    <p>
+        {{ form.password1.label_tag }}
+        {{ form.password1 }}
+    </p>
+
+    <p>
+        {{ form.password2.label_tag }}
+        {{ form.password2 }}
+    </p>
+
+    <button type="submit">Register</button>
+    <a href="{% url 'login' %}">Already have an account? Login</a>
+</form>
+
+</body>
+</html>

@@ -1,0 +1,222 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Finance Dashboard</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/financechart.css' %}" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+</head>
+<body>
+
+<div class="container">
+    <h2>Your Monthly Finance Overview</h2>
+    <h4>Income: ₹{{ income }} | Expenses: ₹{{ total_expenses }}</h4>
+
+    <!-- Bar Chart -->
+    <div style="margin: 40px 0;">
+        <canvas id="barChart" width="800" height="400"></canvas>
+    </div>
+
+    <!-- Pie Chart -->
+    <div style="margin: 40px 0;">
+        <canvas id="pieChart" width="600" height="400"></canvas>
+    </div>
+
+    <!-- Next Month Prediction -->
+    <h3>📊 Next Month Prediction</h3>
+    <p style="font-size:18px; color:#ff5733;">Expected Expenses: ₹{{ predicted_expense|default:"0" }}</p>
+
+    <!-- Suggested Savings -->
+    <h3>💡 Suggested Savings</h3>
+    <p style="font-size:18px; color:green;">₹{{ saving_goal|default:"0" }}</p>
+
+    <!-- Savings Tips Button -->
+    <button class="btn" onclick="showTips()">Suggest Saving Tips</button>
+
+    <div id="savingTips" style="display:none; max-height: 350px; overflow-y: auto; border: 1px solid #ccc; padding: 15px; margin-top: 20px; border-radius: 8px; background-color: #f9f9f9;">
+        <h4>💰 How to Save Money:</h4>
+        <ul id="tipsList" style="padding-left: 20px;"></ul>
+    </div>
+</div>
+
+<script>
+let expenses = JSON.parse('{{ expenses|default:"{}"|escapejs }}');
+let income = Number('{{ income|default:"0" }}');
+let totalExpenses = Number('{{ total_expenses|default:"0" }}');
+
+const categoryColors = [
+    "#4e79a7", "#f28e2b", "#e15759", "#76b7b2",
+    "#59a14f", "#edc949", "#af7aa1", "#ff9da7",
+    "#9c755f", "#bab0ab"
+];
+
+const essentialCategories = ["Bills", "Groceries", "Utilities"];
+const discretionaryCategories = ["Shopping", "Dining", "Entertainment", "Travel"];
+
+// ML-style prediction function
+function predictCategoryExpenses(expensesObj, growthRate=0.05) {
+    const predicted = {};
+    for(let [cat, val] of Object.entries(expensesObj)) {
+        predicted[cat] = Math.round(val * (1 + growthRate));
+    }
+    return predicted;
+}
+
+// Recommended savings per category (excluding Rent)
+function calculateCategorySavings(expensesObj, income) {
+    const predicted = predictCategoryExpenses(expensesObj);
+    const totalPredicted = Object.values(predicted).reduce((a,b)=>a+b,0);
+    let recommendedSavings = Math.max(income - totalPredicted, 0);
+
+    const categorySuggestions = {};
+    let remainingSavings = recommendedSavings;
+
+    // Only suggest savings on discretionary categories
+    for(let cat of discretionaryCategories) {
+        if(predicted[cat]) {
+            let save = Math.min(predicted[cat]*0.3, remainingSavings);
+            categorySuggestions[cat] = save;
+            remainingSavings -= save;
+        }
+    }
+
+    // Essential categories like Bills, Utilities can also save a small amount
+    for(let cat of essentialCategories) {
+        if(predicted[cat] && remainingSavings > 0) {
+            let save = Math.min(predicted[cat]*0.1, remainingSavings);
+            categorySuggestions[cat] = save;
+            remainingSavings -= save;
+        }
+    }
+
+    return { predictedCategories: predicted, categorySuggestions };
+}
+
+const savingsData = calculateCategorySavings(expenses, income);
+
+// Prepare datasets for Bar Chart
+const categories = Object.keys(expenses);
+const currentValues = Object.values(expenses);
+const predictedValues = categories.map(cat => savingsData.predictedCategories[cat]);
+const savingsValues = categories.map(cat => savingsData.categorySuggestions[cat] || 0);
+
+// Bar Chart
+new Chart(document.getElementById("barChart"), {
+    type: 'bar',
+    data: {
+        labels: categories,
+        datasets: [
+            { label: 'Current Expense', data: currentValues, backgroundColor: categoryColors.slice(0, categories.length) },
+            { label: 'Predicted Expense', data: predictedValues, backgroundColor: categories.map(() => '#ff5733') },
+            { label: 'Recommended Savings', data: savingsValues, backgroundColor: categories.map(() => '#59a14f') }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'top' },
+            title: { display: true, text: 'Category-wise Expenses & Predictions' },
+            tooltip: {
+                callbacks: {
+                    label: function(context) { return `${context.dataset.label}: ₹${context.raw}`; }
+                }
+            }
+        }
+    }
+});
+
+// Pie Chart
+const pieColors = categories.map((key,i) => categoryColors[i % categoryColors.length]);
+
+new Chart(document.getElementById("pieChart"), {
+    type: "pie",
+    data: {
+        labels: categories,
+        datasets: [{ data: currentValues, backgroundColor: pieColors }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'top' },
+            title: { display: true, text: 'Expenses Distribution (Current / Predicted / Save)' },
+            datalabels: {
+                color: '#fff',
+                font: { weight: 'bold', size: 12 },
+                formatter: (value, context) => {
+                    const cat = context.chart.data.labels[context.dataIndex];
+                    const predicted = savingsData.predictedCategories[cat] || 0;
+                    const save = savingsData.categorySuggestions[cat] || 0;
+                    return `${cat}\n₹${value} / ₹${predicted}\nSave: ₹${save}`;
+                },
+                anchor: 'center',
+                align: 'center'
+            }
+        }
+    },
+    plugins: [ChartDataLabels]
+});
+
+// Updated Savings Tips Function
+function showTips() {
+    const tipsDiv = document.getElementById("savingTips");
+    const tipsList = document.getElementById("tipsList");
+    tipsDiv.style.display = "block";
+    tipsList.innerHTML = "";
+
+    let savings = income - Object.values(savingsData.predictedCategories).reduce((a,b)=>a+b,0);
+    const tipsArray = [];
+
+    if(savings <= 0) {
+        tipsArray.push("Your expenses may exceed income. Focus on reducing unnecessary costs.");
+    } else {
+        tipsArray.push(`You can save ₹${savings} this month. Prioritize at least 20% of income for emergency funds.`);
+    }
+
+    // Category-based practical tips
+    const practicalTips = {
+        "Travel": "Use public transport, carpool, or plan trips during off-peak times.",
+        "Bills": "Use less electricity, unplug unused devices, or switch to energy-saving plans.",
+        "Dining": "Reduce fast food or ordering out daily; cook at home or meal prep.",
+        "Shopping": "Limit non-essential purchases; look for discounts or second-hand options.",
+        "Entertainment": "Opt for free or low-cost activities instead of expensive outings.",
+        "Groceries": "Plan meals, buy in bulk, and avoid impulse purchases.",
+        "Utilities": "Monitor water and electricity usage; turn off lights and devices when not in use."
+    };
+
+    // Extra generic tips
+    const extraTips = [
+        "Track your daily expenses to identify where you can cut back.",
+        "Avoid impulsive purchases by waiting 24 hours before buying.",
+        "Set a monthly budget and stick to it.",
+        "Use cashback apps and discount coupons wherever possible.",
+        "Reduce subscription services you don’t use frequently."
+    ];
+
+    // Add category-based tips first
+    for(let cat of categories) {
+        if(savingsData.categorySuggestions[cat] > 0 && cat !== "Rent") {
+            tipsArray.push(`Suggested saving on ${cat}: ₹${savingsData.categorySuggestions[cat]}. Tip: ${practicalTips[cat]}`);
+        }
+    }
+
+    // Add extra generic tips
+    tipsArray.push(...extraTips);
+
+    // Display all tips in the list
+    tipsArray.forEach(tip => {
+        const li = document.createElement("li");
+        li.textContent = tip;
+        tipsList.appendChild(li);
+    });
+}
+</script>
+
+</body>
+</html>
+
+
+
+
